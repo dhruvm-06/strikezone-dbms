@@ -241,6 +241,30 @@ with tab2:
         st.dataframe(cust_df, use_container_width=True, hide_index=True)
 
         if not cust_df.empty:
+            with st.expander("Edit Customer Details"):
+                edit_opts = {f"{row['Full_Name']} (ID: {row['Customer_ID']})": row for _, row in cust_df.iterrows()}
+                sel_edit = st.selectbox("Select Customer to Edit", list(edit_opts.keys()))
+                curr = edit_opts[sel_edit]
+
+                with st.form("edit_customer_form"):
+                    new_name = st.text_input("Full Name", value=curr["Full_Name"])
+                    new_phone = st.text_input("Phone Number", value=curr["Phone"])
+                    new_email = st.text_input("Email (optional)", value=curr["Email"] or "")
+                    if st.form_submit_button("Save Changes", type="primary", use_container_width=True):
+                        if not new_name.strip() or not new_phone.strip():
+                            st.error("Full Name and Phone Number are required.")
+                        else:
+                            try:
+                                run_query(
+                                    "UPDATE CUSTOMER SET Full_Name = %s, Phone = %s, Email = %s WHERE Customer_ID = %s",
+                                    (new_name.strip(), new_phone.strip(), new_email.strip() or None, int(curr["Customer_ID"])),
+                                    fetch=False
+                                )
+                                st.success(f"Updated customer #{curr['Customer_ID']}.")
+                                st.rerun()
+                            except mysql.connector.Error as err:
+                                st.error(f"Database error: {err.msg}")
+
             st.markdown("**Remove Customer**")
             d1, d2 = st.columns([2, 1])
             del_opts = {f"{row['Full_Name']} (ID: {row['Customer_ID']})": row['Customer_ID'] for _, row in cust_df.iterrows()}
